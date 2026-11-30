@@ -492,13 +492,15 @@ def home():
       }
       const rec = new Rec();
       activeRec = rec;
+      let finalTranscript = "";
       let latestTranscript = "";
       let latestConf = 0.9;
       let silenceTimer = null;
       let submitted = false;
+      const isMobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
 
       rec.lang = "en-IN";
-      rec.continuous = true;
+      rec.continuous = !isMobile;
       rec.interimResults = true;
       rec.maxAlternatives = 1;
 
@@ -519,19 +521,26 @@ def home():
       }
 
       rec.onresult = (event) => {
-        let full = "";
-        for (let i = 0; i < event.results.length; i++) {
-          full += event.results[i][0].transcript + " ";
+        let interim = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const piece = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            finalTranscript += piece + " ";
+          } else {
+            interim = piece;
+          }
           if (event.results[i][0].confidence) {
             latestConf = event.results[i][0].confidence;
           }
         }
-        latestTranscript = full.trim();
+        latestTranscript = (finalTranscript + interim).trim();
         document.getElementById("heardLine").textContent = 'Hearing: "' + latestTranscript + '"';
-        if (silenceTimer) clearTimeout(silenceTimer);
-        silenceTimer = setTimeout(() => {
-          rec.stop();
-        }, 1200);
+        if (!isMobile) {
+          if (silenceTimer) clearTimeout(silenceTimer);
+          silenceTimer = setTimeout(() => {
+            rec.stop();
+          }, 1200);
+        }
       };
       rec.onerror = () => {
         if (silenceTimer) clearTimeout(silenceTimer);
