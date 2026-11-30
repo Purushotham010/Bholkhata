@@ -1,0 +1,11 @@
+services:
+  bolkhata:
+    build: .
+    container_name: bolkhata-app
+    ports:
+      - "3000:3000"
+    env_file:
+      - path: .env
+        required: false
+    restart: unless-stopped
+
